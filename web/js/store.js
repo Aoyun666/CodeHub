@@ -1,0 +1,397 @@
+/* ================= CodeHub 状态与积分系统 ================= */
+(function () {
+  'use strict';
+
+  var KEY = 'codehub_state_v1';
+
+  var DEFAULT_STATE = {
+    points: 0,
+    earned: 0,
+    spent: 0,
+    name: '学习者',
+    avatar: '学',            // 文字头像
+    avatarPreset: '',        // 预设头像 id（见 data/avatars.js）
+    avatarImage: '',         // 上传的自定义头像（压缩后的 dataURL）
+    title: '',               // 当前佩戴的称号 itemId（见 data/shop.js）
+    signature: '',           // 个性签名（兑换「个性签名」后可编辑）
+    theme: 'light',
+    skin: 'default',         // 皮肤 id（见 js/skins.js）
+    completedChapters: {},   // "courseId/chapterId" -> { at }
+    quizResults: {},         // "courseId/chapterId" -> { score, total, at }
+    records: [],             // { kind:'earn'|'spend', title, amount, at }
+    orders: [],              // { itemId, name, emoji, cost, at }
+    owned: [],               // itemId[]
+    last: null,              // { courseId, chapterId }
+    streak: { date: '', count: 0 }
+  };
+
+  var state = load();
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return clone(DEFAULT_STATE);
+      var parsed = JSON.parse(raw);
+      var s = clone(DEFAULT_STATE);
+      for (var k in parsed) {
+        if (Object.prototype.hasOwnProperty.call(parsed, k)) s[k] = parsed[k];
+      }
+      return s;
+    } catch (e) {
+      return clone(DEFAULT_STATE);
+    }
+  }
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 忽略存储异常 */ }
+    emit('state:change');
+  }
+
+  var listeners = {};
+  function on(evt, fn) { (listeners[evt] = listeners[evt] || []).push(fn); }
+  function emit(evt, payload) {
+    (listeners[evt] || []).forEach(function (fn) { try { fn(payload); } catch (e) { console.error(e); } });
+  }
+
+  function today() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+
+  function nowISO() { return new Date().toISOString(); }
+
+  /* ---------- 积分 ---------- */
+  function addPoints(amount, title, kind) {
+    amount = Math.round(Number(amount) || 0);
+    if (!amount) return;
+    if (amount > 0) {
+      state.points += amount;
+      state.earned += amount;
+    } else {
+      state.points += amount;
+      state.spent += -amount;
+    }
+    state.records.unshift({ kind: kind || (amount > 0 ? 'earn' : 'spend'), title: title, amount: amount, at: nowISO() });
+    if (state.records.length > 300) state.records.length = 300;
+    save();
+    emit('points', { amount: amount, title: title });
+  }
+
+  function spendPoints(amount, title) {
+    amount = Math.round(Number(amount) || 0);
+    if (amount <= 0) return { ok: false, msg: '金额无效' };
+    if (state.points < amount) return { ok: false, msg: '积分不足，还差 ' + (amount - state.points) + ' 分' };
+    addPoints(-amount, title, 'spend');
+    return { ok: true };
+  }
+
+  /* ---------- 章节与习题 ---------- */
+  function chapterKey(courseId, chapterId) { return courseId + '/' + chapterId; }
+
+  function isChapterDone(courseId, chapterId) {
+    return !!state.completedChapters[chapterKey(courseId, chapterId)];
+  }
+
+  /* 积分规则（克制版）：学完一章 +15；做完一章的课后习题 +15（每章只发一次） */
+  var CHAPTER_REWARD = 15;
+  var QUIZ_REWARD = 15;
+
+  function markChapterDone(courseId, chapterId) {
+    var k = chapterKey(courseId, chapterId);
+    if (state.completedChapters[k]) return { first: false, reward: 0 };
+    state.completedChapters[k] = { at: nowISO() };
+    state.last = { courseId: courseId, chapterId: chapterId };
+    save();
+    addPoints(CHAPTER_REWARD, '完成章节：' + (getCourse(courseId).name) + ' · ' + chapterId, 'earn');
+    return { first: true, reward: CHAPTER_REWARD };
+  }
+
+  function getQuizResult(courseId, chapterId) {
+    return state.quizResults[chapterKey(courseId, chapterId)] || null;
+  }
+
+  // 习题成绩只保留最好一次；积分只看「是否提交过」——每章首次提交给 15 分，重做/提分不再补发
+  function saveQuizResult(courseId, chapterId, score, total) {
+    var k = chapterKey(courseId, chapterId);
+    var prev = state.quizResults[k];
+    if (!prev) {
+      state.quizResults[k] = { score: score, total: total, at: nowISO(), rewarded: QUIZ_REWARD };
+      addPoints(QUIZ_REWARD, '完成习题：' + chapterId, 'earn');
+      return { delta: QUIZ_REWARD, first: true };
+    }
+    if (score > prev.score) {
+      state.quizResults[k] = { score: score, total: total, at: nowISO(), rewarded: prev.rewarded || QUIZ_REWARD };
+      save();
+      return { delta: 0, improved: true };
+    }
+    return { delta: 0 };
+  }
+
+  /* ---------- 查询统计 ---------- */
+  function getCourse(courseId) {
+    return (window.COURSES || {})[courseId];
+  }
+
+  // group 省略时返回全部课程；'lang' 为五大编程语言，'other' 为「其他课程」
+  function courseList(group) {
+    var out = [];
+    for (var k in (window.COURSES || {})) {
+      var c = window.COURSES[k];
+      if (group && (c.group || 'lang') !== group) continue;
+      out.push(c);
+    }
+    return out;
+  }
+
+  function langCourses() { return courseList('lang'); }
+  function otherCourses() { return courseList('other'); }
+
+  function courseStats(courseId) {
+    var c = getCourse(courseId);
+    if (!c) return { done: 0, total: 0, percent: 0, quizDone: 0 };
+    var done = 0, quizDone = 0;
+    c.chapters.forEach(function (ch) {
+      if (isChapterDone(courseId, ch.id)) done++;
+      if (state.quizResults[chapterKey(courseId, ch.id)]) quizDone++;
+    });
+    return {
+      done: done,
+      total: c.chapters.length,
+      percent: c.chapters.length ? Math.round(done / c.chapters.length * 100) : 0,
+      quizDone: quizDone
+    };
+  }
+
+  function overallStats() {
+    var courses = courseList();
+    var totalCh = 0, doneCh = 0, quizDone = 0, quizPerfect = 0;
+    courses.forEach(function (c) {
+      totalCh += c.chapters.length;
+      c.chapters.forEach(function (ch) {
+        if (isChapterDone(c.id, ch.id)) doneCh++;
+        var q = state.quizResults[chapterKey(c.id, ch.id)];
+        if (q) { quizDone++; if (q.score === q.total) quizPerfect++; }
+      });
+    });
+    return {
+      totalChapters: totalCh,
+      doneChapters: doneCh,
+      quizDone: quizDone,
+      quizPerfect: quizPerfect,
+      percent: totalCh ? Math.round(doneCh / totalCh * 100) : 0
+    };
+  }
+
+  function levels() {
+    return [
+      { lv: 1, name: '新手', min: 0 },
+      { lv: 2, name: '学徒', min: 100 },
+      { lv: 3, name: '码农', min: 300 },
+      { lv: 4, name: '工程师', min: 600 },
+      { lv: 5, name: '架构师', min: 1000 },
+      { lv: 6, name: '大师', min: 2000 }
+    ];
+  }
+
+  function levelInfo() {
+    var lv = levels();
+    var earned = state.earned;
+    var cur = lv[0], next = null;
+    for (var i = 0; i < lv.length; i++) {
+      if (earned >= lv[i].min) cur = lv[i];
+    }
+    for (var j = 0; j < lv.length; j++) {
+      if (lv[j].min > earned) { next = lv[j]; break; }
+    }
+    var span = next ? (next.min - cur.min) : 1;
+    var got = next ? (earned - cur.min) : span;
+    return {
+      lv: cur.lv, name: cur.name, next: next,
+      percent: next ? Math.min(100, Math.round(got / span * 100)) : 100,
+      remain: next ? (next.min - earned) : 0
+    };
+  }
+
+  /* ---------- 商城 ---------- */
+  function findItem(id) {
+    var list = window.SHOP_ITEMS || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  function buyItem(item) {
+    if (!item) return { ok: false, msg: '商品不存在' };
+    if (item.limit === 1 && state.owned.indexOf(item.id) >= 0) return { ok: false, msg: '已拥有该商品' };
+    var r = spendPoints(item.price, '兑换：' + item.name);
+    if (!r.ok) return r;
+    state.orders.unshift({ itemId: item.id, name: item.name, emoji: item.emoji, cost: item.price, at: nowISO() });
+    if (item.limit === 1) state.owned.push(item.id);
+    // 称号买来即佩戴，用户之后可在商城里切换
+    if (item.type === 'title') state.title = item.id;
+
+    // 盲盒：随机返还 40 ~ 360 积分，结果记入兑换记录
+    if (item.id === 'mystery') {
+      var prize = 40 + Math.floor(Math.random() * 321); // 40..360
+      prize = Math.round(prize / 10) * 10;              // 取整到 10 的倍数
+      state.points += prize;
+      state.earned += prize;
+      state.records.unshift({ kind: 'earn', title: '盲盒开出 ' + prize + ' 积分', amount: prize, at: nowISO() });
+      if (state.records.length > 300) state.records.length = 300;
+      state.orders[0].prize = prize;
+      save();
+      return { ok: true, prize: prize };
+    }
+
+    save();
+    return { ok: true };
+  }
+
+  function ownsItem(id) { return state.owned.indexOf(id) >= 0; }
+
+  /* ---------- 称号 ---------- */
+  function ownedTitles() {
+    var out = [];
+    (window.SHOP_ITEMS || []).forEach(function (it) {
+      if (it.type === 'title' && ownsItem(it.id)) out.push(it);
+    });
+    return out;
+  }
+
+  function currentTitle() {
+    if (!state.title) return null;
+    var it = findItem(state.title);
+    return (it && ownsItem(it.id)) ? it : null;
+  }
+
+  function setTitle(id) {
+    if (!id) { state.title = ''; save(); return { ok: true }; }
+    var it = findItem(id);
+    if (!it || it.type !== 'title') return { ok: false, msg: '称号不存在' };
+    if (!ownsItem(id)) return { ok: false, msg: '还没有拥有这个称号' };
+    state.title = id;
+    save();
+    return { ok: true };
+  }
+
+  /* ---------- 头像 ---------- */
+  function setAvatarText(text) {
+    var t = String(text || '').trim();
+    if (!t) return { ok: false, msg: '头像文字不能为空' };
+    state.avatar = t.slice(0, 2);
+    state.avatarPreset = '';
+    state.avatarImage = '';
+    save();
+    return { ok: true };
+  }
+
+  function setAvatarPreset(id) {
+    if (!window.PresetAvatar || !window.PresetAvatar.byId(id)) return { ok: false, msg: '预设头像不存在' };
+    state.avatarPreset = id;
+    state.avatarImage = '';
+    save();
+    return { ok: true };
+  }
+
+  function setAvatarImage(dataUrl) {
+    if (!dataUrl || dataUrl.indexOf('data:image/') !== 0) return { ok: false, msg: '图片数据无效' };
+    state.avatarImage = dataUrl;
+    state.avatarPreset = '';
+    save();
+    return { ok: true };
+  }
+
+  function clearAvatarImage() {
+    state.avatarImage = '';
+    save();
+    return { ok: true };
+  }
+
+  function setSignature(text) {
+    state.signature = String(text || '').trim().slice(0, 40);
+    save();
+  }
+
+  /* ---------- 设置 ---------- */
+  function setTheme(theme) {
+    state.theme = theme === 'dark' ? 'dark' : 'light';
+    save();
+  }
+
+  function setSkin(id) {
+    state.skin = id || 'default';
+    save();
+  }
+
+  function setProfile(name, avatar) {
+    if (name && name.trim()) state.name = name.trim().slice(0, 12);
+    // 仅记录文字头像本身；是否切换成文字头像由调用方（设置页）判断，
+    // 避免“只改昵称却把已选好的预设/自定义头像冲掉”。
+    if (avatar && avatar.trim()) state.avatar = avatar.trim().slice(0, 2);
+    save();
+  }
+
+  function resetAll() {
+    state = clone(DEFAULT_STATE);
+    save();
+    emit('state:reset');
+  }
+
+  function touchStreak() {
+    var t = today();
+    if (state.streak.date === t) return state.streak.count;
+    var d = new Date();
+    d.setDate(d.getDate() - 1);
+    var y = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    state.streak.count = (state.streak.date === y) ? state.streak.count + 1 : 1;
+    state.streak.date = t;
+    save();
+    return state.streak.count;
+  }
+
+  function setLast(courseId, chapterId) {
+    state.last = { courseId: courseId, chapterId: chapterId };
+    save();
+  }
+
+  window.Store = {
+    get state() { return state; },
+    on: on,
+    save: save,
+    addPoints: addPoints,
+    spendPoints: spendPoints,
+    chapterKey: chapterKey,
+    isChapterDone: isChapterDone,
+    markChapterDone: markChapterDone,
+    getQuizResult: getQuizResult,
+    saveQuizResult: saveQuizResult,
+    getCourse: getCourse,
+    courseList: courseList,
+    langCourses: langCourses,
+    otherCourses: otherCourses,
+    courseStats: courseStats,
+    overallStats: overallStats,
+    levelInfo: levelInfo,
+    buyItem: buyItem,
+    ownsItem: ownsItem,
+    findItem: findItem,
+    ownedTitles: ownedTitles,
+    currentTitle: currentTitle,
+    setTitle: setTitle,
+    setAvatarText: setAvatarText,
+    setAvatarPreset: setAvatarPreset,
+    setAvatarImage: setAvatarImage,
+    clearAvatarImage: clearAvatarImage,
+    setSignature: setSignature,
+    setTheme: setTheme,
+    setSkin: setSkin,
+    setProfile: setProfile,
+    resetAll: resetAll,
+    touchStreak: touchStreak,
+    setLast: setLast,
+    today: today
+  };
+})();

@@ -1,0 +1,26 @@
+# ---- Python / PyInstaller 构建产物 ----
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.spec
+
+# ---- 安装包编译产物 ----
+installer/out/
+installer/out_light/
+installer/_light.iss
+installer/_doc/
+
+# ---- 截图与临时文件 ----
+screenshots/
+_img/
+_*.py
+_*.png
+_*.log
+*.log
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini

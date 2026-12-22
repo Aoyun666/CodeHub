@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeHub · 编程学习</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <!-- 侧边栏 -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
+          <defs>
+            <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#7C5CFF"/>
+              <stop offset="100%" stop-color="#22D3EE"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#lg1)"/>
+          <path d="M17 15 L8 24 L17 33" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M31 15 L40 24 L31 33" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M27 13 L21 35" stroke="#fff" stroke-width="3.2" stroke-linecap="round" opacity=".9"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-name">CodeHub</div>
+        <div class="brand-sub">编程学习 · 积分成长</div>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <a class="nav-item" data-view="home" href="#/home">
+        <span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span>
+        <span>首页</span>
+      </a>
+      <a class="nav-item" data-view="courses" href="#/courses">
+        <span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 19a2.5 2.5 0 0 1 2.5-2.5H20"/></svg></span>
+        <span>课程</span>
+      </a>
+      <a class="nav-item" data-view="more" href="#/more">
+        <span class="nav-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5v7.5M13.5 17.25H21"/></svg></span>
+        <span>其他课程</span>
+      </a>
+      <a class="nav-item" data-view="exercises" href="#/exercises">
+        <span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 6-7"/><rect x="3" y="4" width="18" height="16" rx="3"/></svg></span>
+        <span>习题</span>
+      </a>
+      <a class="nav-item" data-view="shop" href="#/shop">
+        <span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M6 7h12l1.5 13.5a1 1 0 0 1-1 1.1H5.5a1 1 0 0 1-1-1.1z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span>
+        <span>积分商城</span>
+      </a>
+      <a class="nav-item" data-view="profile" href="#/profile">
+        <span class="nav-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></span>
+        <span>我的</span>
+      </a>
+      <a class="nav-item" data-view="settings" href="#/settings">
+        <span class="nav-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/></svg></span>
+        <span>设置</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="points-card" id="pointsCard">
+        <div class="points-ico">★</div>
+        <div class="points-info">
+          <div class="points-label">我的积分</div>
+          <div class="points-num" id="pointsNum">0</div>
+        </div>
+        <button class="btn-mini" id="quickShopBtn" title="去积分商城">兑换</button>
+      </div>
+      <div class="user-line">
+        <div class="avatar" id="userAvatar">学</div>
+        <div class="user-meta">
+          <div class="user-name" id="userName">学习者</div>
+          <div class="user-level" id="userLevel">Lv.1 新手</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 主内容 -->
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn mobile-only" id="menuBtn" aria-label="菜单">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="topbar-title" id="pageTitle">首页</div>
+      <div class="topbar-actions">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="searchInput" type="text" placeholder="搜索课程、章节…" autocomplete="off">
+        </div>
+        <button class="icon-btn" id="skinBtn" title="切换皮肤" aria-label="切换皮肤">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3c4.97 0 9 3.58 9 8 0 2.5-2 4-4.5 4H15a2 2 0 0 0-1.4 3.4A1.8 1.8 0 0 1 12 21c-4.97 0-9-4.03-9-9s4.03-9 9-9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="8" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="7.6" r="1.2" fill="currentColor"/><circle cx="16" cy="10" r="1.2" fill="currentColor"/></svg>
+        </button>
+        <button class="icon-btn" id="themeBtn" title="切换深色模式" aria-label="切换深色模式">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="top-points" id="topPoints"><span class="star">★</span><span id="topPointsNum">0</span></div>
+      </div>
+    </header>
+
+    <div class="view" id="view"></div>
+  </main>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+<div class="modal-mask" id="modalMask">
+  <div class="modal" id="modalBox"></div>
+</div>
+<div class="search-panel" id="searchPanel"></div>
+<div class="skin-pop" id="skinPop" role="menu" aria-label="皮肤"></div>
+
+<script src="data/course-c.js"></script>
+<script src="data/course-cpp.js"></script>
+<script src="data/course-csharp.js"></script>
+<script src="data/course-java.js"></script>
+<script src="data/course-rust.js"></script>
+<script src="data/course-math.js"></script>
+<script src="data/course-linear.js"></script>
+<script src="data/course-prob.js"></script>
+<script src="data/course-mysql.js"></script>
+<script src="data/course-redis.js"></script>
+<script src="data/course-python.js"></script>
+<script src="data/course-dsa.js"></script>
+<script src="data/course-os.js"></script>
+<script src="data/course-net.js"></script>
+<script src="data/course-linux.js"></script>
+<script src="data/course-git.js"></script>
+<script src="data/course-web.js"></script>
+<script src="data/shop.js"></script>
+<script src="data/avatars.js"></script>
+<script src="js/store.js"></script>
+<script src="js/skins.js"></script>
+<script src="js/avatar.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/views.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
