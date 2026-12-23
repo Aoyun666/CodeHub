@@ -195,7 +195,7 @@ html[data-theme="dark"] .nav-item.active{color:var(--primary-2)}
 .top-points .star{font-size:13px}
 .mobile-only{display:none}
 
-.view{flex:1;overflow-y:auto;overflow-x:hidden;padding:28px 30px 60px;scroll-behavior:smooth}
+.view{flex:1;overflow-y:auto;overflow-x:hidden;padding:28px 30px 60px}
 .view-enter{animation:viewIn .28s ease both}
 @keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 

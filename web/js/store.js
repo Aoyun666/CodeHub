@@ -100,13 +100,22 @@
   var CHAPTER_REWARD = 15;
   var QUIZ_REWARD = 15;
 
+  function chapterTitle(courseId, chapterId) {
+    var c = getCourse(courseId);
+    if (!c) return chapterId;
+    for (var i = 0; i < c.chapters.length; i++) {
+      if (c.chapters[i].id === chapterId) return c.chapters[i].title;
+    }
+    return chapterId;
+  }
+
   function markChapterDone(courseId, chapterId) {
     var k = chapterKey(courseId, chapterId);
     if (state.completedChapters[k]) return { first: false, reward: 0 };
     state.completedChapters[k] = { at: nowISO() };
     state.last = { courseId: courseId, chapterId: chapterId };
     save();
-    addPoints(CHAPTER_REWARD, '完成章节：' + (getCourse(courseId).name) + ' · ' + chapterId, 'earn');
+    addPoints(CHAPTER_REWARD, '完成章节：' + (getCourse(courseId).name) + ' · ' + chapterTitle(courseId, chapterId), 'earn');
     return { first: true, reward: CHAPTER_REWARD };
   }
 
@@ -120,7 +129,7 @@
     var prev = state.quizResults[k];
     if (!prev) {
       state.quizResults[k] = { score: score, total: total, at: nowISO(), rewarded: QUIZ_REWARD };
-      addPoints(QUIZ_REWARD, '完成习题：' + chapterId, 'earn');
+      addPoints(QUIZ_REWARD, '完成习题：' + (getCourse(courseId) ? getCourse(courseId).name : courseId) + ' · ' + chapterTitle(courseId, chapterId), 'earn');
       return { delta: QUIZ_REWARD, first: true };
     }
     if (score > prev.score) {

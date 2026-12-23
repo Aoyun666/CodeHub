@@ -71,8 +71,6 @@
     });
   }
 
-  var lastLearnKey = '';
-
   function render() {
     var route = parseHash();
     var view = route.view;
@@ -94,6 +92,7 @@
     }
 
     container.innerHTML = html;
+    // 切页回到顶部；不用平滑滚动，否则新页面会先停在旧滚动位置再缓慢回弹
     container.scrollTop = 0;
     document.getElementById('pageTitle').textContent = VIEW_TITLES[view] || 'CodeHub';
     setActiveNav(view);
@@ -133,7 +132,20 @@
         var r = Store.markChapterDone(params[0], params[1]);
         if (r.first) {
           UI.gainToast(r.reward, '完成章节「' + ch.title + '」');
-          render();
+          // 不整页重绘：只把按钮区换成完成横幅，保留习题作答状态与当前滚动位置
+          var nav = markBtn.parentNode;
+          var banner = document.createElement('div');
+          banner.className = 'done-banner';
+          banner.innerHTML = '<span class="big">✓</span><span>本章已完成学习，获得 ' + r.reward + ' 积分。</span>';
+          nav.parentNode.replaceChild(banner, nav);
+          var head = document.querySelector('.lesson-head');
+          if (head && !head.querySelector('.pill.success')) {
+            var pill = document.createElement('span');
+            pill.className = 'pill success';
+            pill.textContent = '✓ 已完成';
+            head.appendChild(pill);
+          }
+          refreshChrome();
         }
       };
     }
@@ -144,21 +156,48 @@
   }
 
   /* ---------- 搜索 ---------- */
+  // 把章节正文块拼成纯文本用于匹配：不能直接 JSON.stringify，否则 "t"/"p"/"code" 等字段名会命中所有章节
+  function blockText(blocks) {
+    var out = [];
+    blocks.forEach(function (b) {
+      if (typeof b.v === 'string') out.push(b.v);
+      else if (Array.isArray(b.v)) out.push(b.v.join(' '));
+      if (b.head) out.push(b.head.join(' '));
+      if (b.rows) b.rows.forEach(function (r) { out.push(r.join(' ')); });
+      if (b.alt) out.push(b.alt);
+      if (b.cap) out.push(b.cap);
+    });
+    return out.join(' ');
+  }
+
+  // 章节正文纯文本缓存（首次搜索时构建，后续搜索复用）
+  var searchIndex = null;
+  function buildSearchIndex() {
+    var idx = [];
+    Store.courseList().forEach(function (c) {
+      c.chapters.forEach(function (ch) {
+        idx.push({ c: c, ch: ch, text: (ch.title + ' ' + ch.intro + ' ' + blockText(ch.content) + ' ' +
+          ch.quiz.map(function (q) { return q.q + ' ' + (q.explain || ''); }).join(' ')).toLowerCase() });
+      });
+    });
+    return idx;
+  }
+
   function doSearch(keyword) {
     var panel = document.getElementById('searchPanel');
     var kw = keyword.trim().toLowerCase();
     if (!kw) { hideSearch(); return; }
+    if (!searchIndex) searchIndex = buildSearchIndex();
     var results = [];
     Store.courseList().forEach(function (c) {
       if (c.name.toLowerCase().indexOf(kw) >= 0 || c.desc.toLowerCase().indexOf(kw) >= 0) {
         results.push({ type: '课程', title: c.name, sub: c.desc, go: '#/course/' + c.id });
       }
-      c.chapters.forEach(function (ch) {
-        var text = ch.title + ' ' + ch.intro + ' ' + JSON.stringify(ch.content);
-        if (text.toLowerCase().indexOf(kw) >= 0) {
-          results.push({ type: '章节', title: ch.title, sub: c.name, go: '#/learn/' + c.id + '/' + ch.id });
-        }
-      });
+    });
+    searchIndex.forEach(function (e) {
+      if (e.text.indexOf(kw) >= 0) {
+        results.push({ type: '章节', title: e.ch.title, sub: e.c.name, go: '#/learn/' + e.c.id + '/' + e.ch.id });
+      }
     });
     if (!results.length) {
       panel.innerHTML = '<div class="search-empty">没有找到与「' + UI.esc(keyword) + '」相关的内容</div>';

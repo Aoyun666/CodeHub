@@ -279,10 +279,10 @@
   /* ================= 学习页 ================= */
   function viewLearn(courseId, chapterId) {
     var c = Store.getCourse(courseId);
-    if (!c) return '';
+    if (!c) return '<div class="view-enter"><div class="page-head"><div><div class="page-title">课程不存在</div><div class="page-desc">该课程可能已被移除，请返回课程列表重新选择。</div></div><button class="btn ghost small" data-go="#/courses">← 返回课程</button></div></div>';
     var idx = -1;
     for (var i = 0; i < c.chapters.length; i++) if (c.chapters[i].id === chapterId) { idx = i; break; }
-    if (idx < 0) return '';
+    if (idx < 0) return '<div class="view-enter"><div class="page-head"><div><div class="page-title">章节不存在</div><div class="page-desc">该章节可能已被移除，请返回课程目录重新选择。</div></div><button class="btn ghost small" data-go="#/course/' + c.id + '">← 返回课程目录</button></div></div>';
     var ch = c.chapters[idx];
     var prev = c.chapters[idx - 1], next = c.chapters[idx + 1];
     var done = Store.isChapterDone(courseId, chapterId);
@@ -589,7 +589,7 @@
 
     return '<div class="view-enter">' +
       '<div class="shop-hero">' +
-        '<div><h1>★ 积分商城</h1><p>用学习赚来的积分兑换奖励，所有商品均可用积分兑换，无需付费。虚拟特权兑换后立即生效，生活奖励请自觉兑现。</p></div>' +
+        '<div><h1>★ 积分商城</h1><p>用学习赚来的积分兑换奖励，所有商品均可用积分兑换，无需付费。虚拟特权兑换后立即生效；生活奖励与称号均为自我奖励，作者为爱发电，不会真的给予或兑现实物。</p></div>' +
         '<div class="shop-balance"><span class="star">★</span><div><b>' + Store.state.points + '</b><span>当前可用积分</span></div></div>' +
       '</div>' +
       '<div class="filter-row">' + chips + '</div>' +
