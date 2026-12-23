@@ -83,8 +83,12 @@
         '<div class="continue-sub">' + esc(nextCourse.name) + ' · 推荐继续</div></div>' +
         '<span class="continue-arrow">→</span></div>';
     }
+    var allDone = st.totalChapters > 0 && st.doneChapters >= st.totalChapters;
     if (!continueHtml && !nextHtml) {
-      continueHtml = '<div class="card" style="padding:20px;color:var(--text-3);grid-column:1/-1">还没有学习记录，从下面选一门语言开始吧！</div>';
+      // 全部章节都学完时不能再说「还没有学习记录」，否则和进度 100% 自相矛盾
+      continueHtml = allDone
+        ? '<div class="card" style="padding:20px;color:var(--text-3);grid-column:1/-1">🎉 全部 ' + st.totalChapters + ' 个章节都已完成！可以回到课程里复习，或者去做课后习题刷新成绩。</div>'
+        : '<div class="card" style="padding:20px;color:var(--text-3);grid-column:1/-1">还没有学习记录，从下面选一门语言开始吧！</div>';
     }
 
     var langCards = courses.map(function (c) {
@@ -244,7 +248,7 @@
   /* ================= 课程详情 ================= */
   function viewCourse(courseId) {
     var c = Store.getCourse(courseId);
-    if (!c) return '<div class="view-enter"><div class="page-head"><div class="page-title">课程不存在</div></div></div>';
+    if (!c) return '<div class="view-enter"><div class="page-head"><div><div class="page-title">课程不存在</div><div class="page-desc">该课程可能已被移除，请返回课程列表重新选择。</div></div><button class="btn ghost small" data-go="#/courses">← 返回课程</button></div></div>';
     var cs = Store.courseStats(courseId);
 
     var chapters = c.chapters.map(function (ch, i) {
@@ -794,6 +798,10 @@
     var inp = document.getElementById('sigInput');
     inp.focus();
     document.getElementById('sigCancel').onclick = UI.closeModal;
+    // 点遮罩也能关闭（此前只有取消按钮和 Esc 生效，点空白处无反应）
+    document.getElementById('modalMask').onclick = function (e) {
+      if (e.target === document.getElementById('modalMask')) UI.closeModal();
+    };
     document.getElementById('sigSave').onclick = function () {
       Store.setSignature(inp.value);
       UI.closeModal();

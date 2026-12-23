@@ -156,21 +156,34 @@
   }
 
   function bindCopyButtons(root) {
+    function markCopied(btn) {
+      btn.textContent = '已复制';
+      setTimeout(function () { btn.textContent = '复制'; }, 1200);
+    }
+    function legacyCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
     (root || document).querySelectorAll('[data-copy]').forEach(function (btn) {
       btn.onclick = function () {
         var node = document.getElementById(btn.getAttribute('data-copy'));
         if (!node) return;
         var text = node.textContent || '';
         if (navigator.clipboard && navigator.clipboard.writeText) {
+          // 剪贴板权限被拒（或页面未聚焦）时，回退到 execCommand，失败则明确提示，避免静默无反应
           navigator.clipboard.writeText(text).then(function () {
-            btn.textContent = '已复制'; setTimeout(function () { btn.textContent = '复制'; }, 1200);
+            markCopied(btn);
+          }, function () {
+            if (legacyCopy(text)) markCopied(btn);
+            else toast('复制失败，请手动选中代码复制', 'err', '!');
           });
         } else {
-          var ta = document.createElement('textarea');
-          ta.value = text; document.body.appendChild(ta); ta.select();
-          try { document.execCommand('copy'); } catch (e) {}
-          document.body.removeChild(ta);
-          btn.textContent = '已复制'; setTimeout(function () { btn.textContent = '复制'; }, 1200);
+          if (legacyCopy(text)) markCopied(btn);
+          else toast('复制失败，请手动选中代码复制', 'err', '!');
         }
       };
     });

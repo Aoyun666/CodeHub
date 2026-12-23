@@ -32,14 +32,59 @@
       var raw = localStorage.getItem(KEY);
       if (!raw) return clone(DEFAULT_STATE);
       var parsed = JSON.parse(raw);
-      var s = clone(DEFAULT_STATE);
-      for (var k in parsed) {
-        if (Object.prototype.hasOwnProperty.call(parsed, k)) s[k] = parsed[k];
+      if (!parsed || typeof parsed !== 'object' || Object.prototype.toString.call(parsed) === '[object Array]') {
+        return clone(DEFAULT_STATE);
       }
-      return s;
+      return normalize(parsed);
     } catch (e) {
       return clone(DEFAULT_STATE);
     }
+  }
+
+  /* 旧版本存档、手动改坏或被其它程序写脏时，字段可能缺失或类型不对（如 null / 字符串数字）。
+     这里逐字段校验并纠正，保证后续逻辑不会因为 null.xxx 或 "abc"+15 而白屏或算错积分。 */
+  function normalize(parsed) {
+    var s = clone(DEFAULT_STATE);
+    function str(v, fallback) { return (typeof v === 'string') ? v : fallback; }
+    function num(v) {
+      var n = Number(v);
+      return (typeof v !== 'boolean' && isFinite(n)) ? Math.max(0, Math.round(n)) : 0;
+    }
+    function isPlainObj(v) { return !!v && typeof v === 'object' && Object.prototype.toString.call(v) !== '[object Array]'; }
+    function arr(v) { return Object.prototype.toString.call(v) === '[object Array]' ? v : []; }
+
+    s.points = num(parsed.points);
+    s.earned = num(parsed.earned);
+    s.spent = num(parsed.spent);
+    s.name = str(parsed.name, '').trim() ? sliceChars(str(parsed.name, '').trim(), 12) : DEFAULT_STATE.name;
+    s.avatar = str(parsed.avatar, '').trim() ? sliceChars(str(parsed.avatar, '').trim(), 2) : DEFAULT_STATE.avatar;
+    s.avatarPreset = str(parsed.avatarPreset, '');
+    s.avatarImage = (typeof parsed.avatarImage === 'string' && parsed.avatarImage.indexOf('data:image/') === 0) ? parsed.avatarImage : '';
+    s.title = str(parsed.title, '');
+    s.signature = sliceChars(str(parsed.signature, ''), 40);
+    s.theme = parsed.theme === 'dark' ? 'dark' : 'light';
+    s.skin = str(parsed.skin, 'default') || 'default';
+
+    s.completedChapters = isPlainObj(parsed.completedChapters) ? parsed.completedChapters : {};
+    s.quizResults = isPlainObj(parsed.quizResults) ? parsed.quizResults : {};
+    // 习题成绩必须是数字，否则“刷新最好成绩”的比较会出错
+    for (var qk in s.quizResults) {
+      var qv = s.quizResults[qk];
+      if (!isPlainObj(qv) || typeof qv.score !== 'number' || typeof qv.total !== 'number' || !isFinite(qv.score) || !isFinite(qv.total)) {
+        delete s.quizResults[qk];
+      }
+    }
+    s.records = arr(parsed.records).filter(function (r) {
+      return isPlainObj(r) && typeof r.amount === 'number' && isFinite(r.amount);
+    });
+    s.orders = arr(parsed.orders).filter(function (o) { return isPlainObj(o); });
+    s.owned = arr(parsed.owned).filter(function (id) { return typeof id === 'string'; });
+    s.last = (isPlainObj(parsed.last) && typeof parsed.last.courseId === 'string' && typeof parsed.last.chapterId === 'string')
+      ? { courseId: parsed.last.courseId, chapterId: parsed.last.chapterId } : null;
+    s.streak = (isPlainObj(parsed.streak) && typeof parsed.streak.date === 'string' &&
+      typeof parsed.streak.count === 'number' && isFinite(parsed.streak.count) && parsed.streak.count >= 0)
+      ? { date: parsed.streak.date, count: Math.floor(parsed.streak.count) } : { date: '', count: 0 };
+    return s;
   }
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -68,6 +113,10 @@
   function addPoints(amount, title, kind) {
     amount = Math.round(Number(amount) || 0);
     if (!amount) return;
+    // 兜底：即使 state 被外部写成字符串，也按数字累加，避免出现 "abc15" 这种拼接
+    state.points = Number(state.points) || 0;
+    state.earned = Number(state.earned) || 0;
+    state.spent = Number(state.spent) || 0;
     if (amount > 0) {
       state.points += amount;
       state.earned += amount;
@@ -112,10 +161,12 @@
   function markChapterDone(courseId, chapterId) {
     var k = chapterKey(courseId, chapterId);
     if (state.completedChapters[k]) return { first: false, reward: 0 };
+    var course = getCourse(courseId);
+    if (!course) return { first: false, reward: 0 };
     state.completedChapters[k] = { at: nowISO() };
     state.last = { courseId: courseId, chapterId: chapterId };
     save();
-    addPoints(CHAPTER_REWARD, '完成章节：' + (getCourse(courseId).name) + ' · ' + chapterTitle(courseId, chapterId), 'earn');
+    addPoints(CHAPTER_REWARD, '完成章节：' + course.name + ' · ' + chapterTitle(courseId, chapterId), 'earn');
     return { first: true, reward: CHAPTER_REWARD };
   }
 
@@ -342,7 +393,8 @@
   }
 
   function setProfile(name, avatar) {
-    if (name && name.trim()) state.name = name.trim().slice(0, 12);
+    // 用 sliceChars 按字符截断，避免 12 个字刚好切在 emoji 的代理对中间
+    if (name && name.trim()) state.name = sliceChars(name.trim(), 12);
     // 仅记录文字头像本身；是否切换成文字头像由调用方（设置页）判断，
     // 避免“只改昵称却把已选好的预设/自定义头像冲掉”。
     if (avatar && avatar.trim()) state.avatar = sliceChars(avatar.trim(), 2);
