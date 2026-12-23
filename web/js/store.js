@@ -287,10 +287,16 @@
   }
 
   /* ---------- 头像 ---------- */
+  // 按「字符」截断而不是按 UTF-16 码元，避免把 emoji 截成半个代理对（显示成乱码）
+  function sliceChars(s, n) {
+    var arr = Array.from(String(s == null ? '' : s));
+    return arr.slice(0, n).join('');
+  }
+
   function setAvatarText(text) {
     var t = String(text || '').trim();
     if (!t) return { ok: false, msg: '头像文字不能为空' };
-    state.avatar = t.slice(0, 2);
+    state.avatar = sliceChars(t, 2);
     state.avatarPreset = '';
     state.avatarImage = '';
     save();
@@ -320,7 +326,7 @@
   }
 
   function setSignature(text) {
-    state.signature = String(text || '').trim().slice(0, 40);
+    state.signature = sliceChars(String(text || '').trim(), 40);
     save();
   }
 
@@ -339,7 +345,7 @@
     if (name && name.trim()) state.name = name.trim().slice(0, 12);
     // 仅记录文字头像本身；是否切换成文字头像由调用方（设置页）判断，
     // 避免“只改昵称却把已选好的预设/自定义头像冲掉”。
-    if (avatar && avatar.trim()) state.avatar = avatar.trim().slice(0, 2);
+    if (avatar && avatar.trim()) state.avatar = sliceChars(avatar.trim(), 2);
     save();
   }
 
@@ -349,7 +355,21 @@
     emit('state:reset');
   }
 
+  // 连续学习天数：如果上次学习日期既不是今天也不是昨天，说明连续已中断，显示 0 天
+  function streakInfo() {
+    var t = today();
+    var st = state.streak || { date: '', count: 0 };
+    if (st.date === t) return { count: st.count || 0, active: true };
+    var d = new Date();
+    d.setDate(d.getDate() - 1);
+    var y = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    if (st.date === y) return { count: st.count || 0, active: true };
+    return { count: 0, active: false };
+  }
+
   function touchStreak() {
+    if (!state.streak || typeof state.streak !== 'object') state.streak = { date: '', count: 0 };
+    if (typeof state.streak.count !== 'number' || !isFinite(state.streak.count)) state.streak.count = 0;
     var t = today();
     if (state.streak.date === t) return state.streak.count;
     var d = new Date();
@@ -400,6 +420,7 @@
     setProfile: setProfile,
     resetAll: resetAll,
     touchStreak: touchStreak,
+    streakInfo: streakInfo,
     setLast: setLast,
     today: today
   };

@@ -33,6 +33,9 @@
   });
 
   function refreshChrome() {
+    // 设置页的深色开关（顶栏按钮切换主题时也要跟着变）
+    var sw = document.getElementById('themeSwitch');
+    if (sw) sw.classList.toggle('on', Store.state.theme === 'dark');
     var pn = document.getElementById('pointsNum');
     var tpn = document.getElementById('topPointsNum');
     if (pn) pn.textContent = Store.state.points;
@@ -71,7 +74,8 @@
     });
   }
 
-  function render() {
+  // keepScroll=true 时保留当前滚动位置（商城内兑换/佩戴后刷新列表用）
+  function render(keepScroll) {
     var route = parseHash();
     var view = route.view;
     var params = route.params;
@@ -91,9 +95,10 @@
       default: html = Views.home();
     }
 
+    var keep = keepScroll === true ? container.scrollTop : 0;
     container.innerHTML = html;
     // 切页回到顶部；不用平滑滚动，否则新页面会先停在旧滚动位置再缓慢回弹
-    container.scrollTop = 0;
+    container.scrollTop = keep;
     document.getElementById('pageTitle').textContent = VIEW_TITLES[view] || 'CodeHub';
     setActiveNav(view);
     refreshChrome();
@@ -144,6 +149,15 @@
             pill.className = 'pill success';
             pill.textContent = '✓ 已完成';
             head.appendChild(pill);
+          }
+          // 顶部章节进度（0/10 -> 1/10）同步刷新，不必整页重绘
+          var lp = document.querySelector('.learn-progress');
+          if (lp) {
+            var cs2 = Store.courseStats(params[0]);
+            var span = lp.querySelector('span');
+            var bar = lp.querySelector('i');
+            if (span) span.textContent = cs2.done + '/' + cs2.total;
+            if (bar) bar.style.width = cs2.percent + '%';
           }
           refreshChrome();
         }
@@ -346,6 +360,7 @@
 
   window.App = {
     render: render,
+    renderKeepScroll: function () { render(true); },
     applyTheme: applyTheme,
     refreshChrome: refreshChrome,
     hideSkinPop: hideSkinPop

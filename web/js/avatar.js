@@ -13,6 +13,11 @@
 
   function esc(s) { return window.UI ? UI.esc(s) : String(s == null ? '' : s); }
 
+  // 按字符截断（emoji 是代理对，不能用 slice 按码元切）
+  function sliceChars(s, n) {
+    return Array.from(String(s == null ? '' : s)).slice(0, n).join('');
+  }
+
   /* ---------- 当前头像形态 ---------- */
   function current() {
     var st = window.Store ? Store.state : {};
@@ -133,7 +138,7 @@
           '<span class="av-opt-name">使用文字头像</span>' +
         '</button>' +
         '<div class="av-text-edit">' +
-          '<input type="text" id="avTextInput" maxlength="2" value="' + esc(curText) + '" placeholder="1-2 个字" aria-label="头像文字">' +
+          '<input type="text" id="avTextInput" value="' + esc(curText) + '" placeholder="1-2 个字" aria-label="头像文字">' +
           '<button class="btn soft small" id="avTextApply">应用</button>' +
         '</div>' +
       '</div>' +
@@ -158,7 +163,7 @@
 
     function syncPreview() {
       var v = String(textInput.value || '').trim();
-      textPreview.textContent = v ? v.slice(0, 2) : curText;
+      textPreview.textContent = v ? sliceChars(v, 2) : curText;
     }
     textInput.addEventListener('input', syncPreview);
     textInput.addEventListener('keydown', function (e) {
@@ -180,7 +185,7 @@
       UI.closeModal();
       refresh();
       if (window.App && App.render) App.render();
-      UI.toast('已切换为文字头像「' + v.slice(0, 2) + '」', 'ok', '✓');
+      UI.toast('已切换为文字头像「' + sliceChars(v, 2) + '」', 'ok', '✓');
     }
 
     /* 整块「使用文字头像」按钮：输入框为空时先提示输入，有内容则直接应用；

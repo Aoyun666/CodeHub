@@ -74,7 +74,9 @@
       }
     }
     var nextHtml = '';
-    if (nextCourse && nextChapter) {
+    var sameAsLast = Store.state.last && nextCourse && nextChapter &&
+      Store.state.last.courseId === nextCourse.id && Store.state.last.chapterId === nextChapter.id;
+    if (nextCourse && nextChapter && !sameAsLast) {
       nextHtml = '<div class="continue-item card hover" data-go="#/learn/' + nextCourse.id + '/' + nextChapter.id + '">' +
         '<div class="continue-badge" style="background:' + UI.langGrad(nextCourse.id) + '">' + esc(nextCourse.badge) + '</div>' +
         '<div class="continue-info"><div class="continue-title">' + esc(nextChapter.title) + '</div>' +
@@ -141,7 +143,7 @@
         '<div class="stat-card card"><div class="stat-ico g">★</div><div><div class="stat-num">' + Store.state.points + '</div><div class="stat-label">当前可用积分</div></div></div>' +
         '<div class="stat-card card"><div class="stat-ico p">Lv.' + lv.lv + '</div><div><div class="stat-num">' + esc(lv.name) + '</div><div class="stat-label">当前等级</div></div></div>' +
         '<div class="stat-card card"><div class="stat-ico s">✓</div><div><div class="stat-num">' + st.quizPerfect + '</div><div class="stat-label">习题满分次数</div></div></div>' +
-        '<div class="stat-card card"><div class="stat-ico a">🔥</div><div><div class="stat-num">' + Store.state.streak.count + ' 天</div><div class="stat-label">连续学习</div></div></div>' +
+        '<div class="stat-card card"><div class="stat-ico a">🔥</div><div><div class="stat-num">' + Store.streakInfo().count + ' 天</div><div class="stat-label">连续学习</div></div></div>' +
       '</div>' +
 
       '<div class="section-title"><h2>编程语言</h2><a class="more" data-go="#/courses">查看全部 →</a></div>' +
@@ -417,6 +419,15 @@
 
     submitBtn.onclick = function () {
       if (submitted) return;
+      var answered = 0;
+      qs.forEach(function (q, i) {
+        if (q.options) { if (answers[i] !== undefined) answered++; }
+        else {
+          var inp = quizCard.querySelector('input[data-q="' + i + '"]');
+          if (inp && inp.value.trim()) answered++;
+        }
+      });
+      if (answered === 0) { UI.toast('请先作答后再提交', 'err', '!'); return; }
       submitted = true;
       var correct = 0;
       qs.forEach(function (q, i) {
@@ -603,7 +614,7 @@
     document.querySelectorAll('[data-shopcat]').forEach(function (chip) {
       chip.onclick = function () {
         shopCat = chip.getAttribute('data-shopcat');
-        App.render();
+        App.renderKeepScroll();
       };
     });
 
@@ -614,7 +625,7 @@
         var r = Store.setTitle(id);
         if (r.ok) {
           UI.toast('已佩戴称号', 'ok', '🏅');
-          App.render();
+          App.renderKeepScroll();
         } else {
           UI.toast(r.msg || '佩戴失败', 'err', '!');
         }
@@ -650,19 +661,20 @@
                 '<p style="font-size:13px;color:var(--text-3)">当前积分：' + Store.state.points + ' 分。</p>' +
                 '<div class="modal-actions"><button class="btn small" id="mBoxOk">收下</button></div>'
               );
-              document.getElementById('mBoxOk').onclick = function () { UI.closeModal(); App.render(); };
+              document.getElementById('mBoxOk').onclick = function () { UI.closeModal(); App.renderKeepScroll(); };
+              document.getElementById('modalMask').onclick = function (e) { if (e.target === document.getElementById('modalMask')) { UI.closeModal(); App.renderKeepScroll(); } };
             } else if (item.type === 'title') {
               UI.toast('已购买并佩戴称号「' + item.title + '」', 'ok', item.emoji || '🏅');
-              App.render();
+              App.renderKeepScroll();
             } else if (item.id === 'avatar') {
               UI.toast('已解锁流光头像框', 'ok', '🖼️');
-              App.render();
+              App.renderKeepScroll();
             } else if (item.id === 'signature') {
               UI.toast('已解锁个性签名，可在「我的」里编辑', 'ok', '✍️');
-              App.render();
+              App.renderKeepScroll();
             } else {
               UI.toast('兑换成功：' + item.name, 'ok', item.emoji || '🎁');
-              App.render();
+              App.renderKeepScroll();
             }
           } else {
             UI.toast(r.msg || '兑换失败', 'err', '!');
@@ -739,7 +751,7 @@
             '<div class="progress"><i style="width:' + lv.percent + '%"></i></div>' +
             '<div class="level-tip">累计获得积分：' + Store.state.earned + ' · 累计消费：' + Store.state.spent + '</div>' +
           '</div>' +
-          '<div class="level-tip" style="margin-top:10px">连续学习 ' + Store.state.streak.count + ' 天 🔥</div>' +
+          '<div class="level-tip" style="margin-top:10px">连续学习 ' + Store.streakInfo().count + ' 天 🔥</div>' +
         '</div>' +
         '<div>' +
           '<div class="section-title" style="margin-top:0"><h2>学习概览</h2></div>' +
@@ -811,7 +823,7 @@
         '<div class="skin-panel card" id="skinPanel">' + (window.Skins ? Skins.pickerHtml() : '') + '</div>' +
         '<div class="setting-row card"><div><div class="label">昵称</div><div class="desc">显示在首页和侧边栏</div></div><input type="text" id="nameInput" value="' + esc(Store.state.name) + '" maxlength="12"></div>' +
         '<div class="setting-row card"><div><div class="label">头像</div><div class="desc">可以从 12 个预设头像里挑，也可以上传自己的图片</div></div><div class="setting-avatar">' + Avatar.html({ cls: 'avatar avatar-sm' }) + '<button class="btn soft small" id="avatarPickBtn">更换头像</button></div></div>' +
-        '<div class="setting-row card"><div><div class="label">头像文字</div><div class="desc">用 1-2 个字作为文字头像，点「设为头像」即可切回</div></div><div class="setting-avatar"><input type="text" id="avatarInput" value="' + esc(Store.state.avatar) + '" maxlength="2"><button class="btn soft small" id="useTextAvatarBtn">设为头像</button></div></div>' +
+        '<div class="setting-row card"><div><div class="label">头像文字</div><div class="desc">用 1-2 个字作为文字头像，点「设为头像」即可切回</div></div><div class="setting-avatar"><input type="text" id="avatarInput" value="' + esc(Store.state.avatar) + '"><button class="btn soft small" id="useTextAvatarBtn">设为头像</button></div></div>' +
         '<div class="setting-row card" style="justify-content:flex-start"><button class="btn small" id="saveProfileBtn">保存资料</button></div>' +
         '<div class="setting-row card danger-zone"><div><div class="label">重置全部数据</div><div class="desc">清空学习进度、积分、订单与设置，恢复初始状态（不可恢复）</div></div><button class="btn danger small" id="resetBtn">重置</button></div>' +
       '</div>' +
@@ -836,6 +848,7 @@
       var next = Store.state.theme === 'dark' ? 'light' : 'dark';
       Store.setTheme(next);
       App.applyTheme();
+      sw.classList.toggle('on', next === 'dark');
     };
     var skinPanel = document.getElementById('skinPanel');
     if (skinPanel && window.Skins) Skins.bind(skinPanel);
@@ -843,6 +856,7 @@
     if (saveBtn) saveBtn.onclick = function () {
       var n = document.getElementById('nameInput').value;
       var a = document.getElementById('avatarInput').value;
+      if (!String(n || '').trim()) { UI.toast('昵称不能为空', 'err', '!'); return; }
       var textChanged = a.trim() && a.trim() !== Store.state.avatar;
       Store.setProfile(n, a);
       // 只有用户真的改了「头像文字」，才切回文字头像；否则保留已选的预设/自定义头像
@@ -860,7 +874,7 @@
       if (!t) { UI.toast('请先输入 1-2 个字', 'err', '!'); return; }
       var r = Store.setAvatarText(t);
       if (!r || r.ok === false) { UI.toast((r && r.msg) || '设置失败', 'err', '!'); return; }
-      UI.toast('已切换为文字头像「' + t.slice(0, 2) + '」', 'ok', '✓');
+      UI.toast('已切换为文字头像「' + (Array.from(t).slice(0, 2).join('')) + '」', 'ok', '✓');
       App.refreshChrome();
       Avatar.refresh();
     };
