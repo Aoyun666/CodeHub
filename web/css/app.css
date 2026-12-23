@@ -456,6 +456,8 @@ html[data-theme="dark"] .prose .fig{border-color:#2a3348}
   padding:16px 18px;overflow-x:auto;font-family:"Cascadia Code","JetBrains Mono",Consolas,"Courier New",monospace;
   font-size:13.5px;line-height:1.7;color:var(--code-text);
 }
+/* 浏览器默认给 code 设 font-family:monospace，会覆盖 pre 的字体栈，导致代码块落到新宋体；显式继承回来 */
+.code-block pre code{font-family:inherit;font-size:inherit;font-weight:inherit;color:inherit;background:none}
 .code-block pre::-webkit-scrollbar{height:6px}
 .code-block pre::-webkit-scrollbar-thumb{background:#3a4560}
 .tok-kw{color:var(--code-kw);font-weight:600}
