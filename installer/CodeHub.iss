@@ -49,7 +49,7 @@ OutputBaseFilename=CodeHub-Setup-{#AppVersion}
 SetupIconFile=..\icon.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
-UninstallDisplaySize=21588374
+UninstallDisplaySize=21588858
 
 Compression=lzma2/max
 SolidCompression=yes

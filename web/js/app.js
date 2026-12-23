@@ -45,6 +45,9 @@
     var ul = document.getElementById('userLevel');
     var lv = Store.levelInfo();
     if (un) un.textContent = Store.state.name;
+    // 设置页的「头像文字」输入框跟着当前文字头像走（正在输入时不打断）
+    var ai = document.getElementById('avatarInput');
+    if (ai && document.activeElement !== ai) ai.value = Store.state.avatar || '学';
     if (ua && window.Avatar) {
       // 侧边栏头像：统一走头像系统（文字 / 预设 / 自定义图片）
       ua.outerHTML = Avatar.html({ cls: 'avatar' }).replace('data-avatar-box="1"', 'id="userAvatar" data-avatar-box="1"');
@@ -105,6 +108,9 @@
     bindDynamic(view, params);
     document.getElementById('sidebar').classList.remove('open');
     hideSearch();
+    // 切换页面时关掉仍开着的弹窗（例如在商城点开盲盒后直接跳转）
+    var mask = document.getElementById('modalMask');
+    if (mask && mask.classList.contains('show')) UI.closeModal();
   }
 
   function bindDynamic(view, params) {

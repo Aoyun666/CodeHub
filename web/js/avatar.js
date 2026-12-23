@@ -184,7 +184,7 @@
       }
       UI.closeModal();
       refresh();
-      if (window.App && App.render) App.render();
+      if (window.App && App.refreshChrome) App.refreshChrome();
       UI.toast('已切换为文字头像「' + sliceChars(v, 2) + '」', 'ok', '✓');
     }
 
@@ -198,7 +198,7 @@
         Store.setAvatarPreset(btn.getAttribute('data-av-preset'));
         UI.closeModal();
         refresh();
-        if (window.App && App.render) App.render();
+        if (window.App && App.refreshChrome) App.refreshChrome();
         UI.toast('头像已更换', 'ok', '✓');
       };
     });
@@ -221,7 +221,7 @@
         Store.setAvatarImage(r.dataUrl);
         UI.closeModal();
         refresh();
-        if (window.App && App.render) App.render();
+        if (window.App && App.refreshChrome) App.refreshChrome();
         UI.toast('自定义头像已更新（' + Math.round(r.bytes / 1024) + ' KB）', 'ok', '✓');
       });
     };

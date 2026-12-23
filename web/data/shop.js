@@ -18,7 +18,7 @@ window.SHOP_ITEMS = [
   { id: 'movie', type: 'life', emoji: '🎬', name: '电影票一张', desc: '看一场想看的电影，奖励坚持学习的自己。', price: 600, limit: 0 },
   { id: 'book', type: 'life', emoji: '📚', name: '技术书籍一本', desc: '任选一本编程好书，把积分换成真正长在身上的知识。', price: 900, limit: 0 },
   { id: 'keyboard', type: 'life', emoji: '⌨️', name: '机械键盘', desc: '终极目标：一把心仪的机械键盘，敲代码的手感直接拉满。', price: 2000, limit: 1 },
-  { id: 'gpu', type: 'life', emoji: '🖥️', name: '心愿硬件基金', desc: '攒够 5000 分，兑换一份硬件升级基金，给装备升个级。', price: 5000, limit: 1 },
+  { id: 'gpu', type: 'life', emoji: '🖥️', name: '心愿硬件基金', desc: '攒够 3000 分，兑换一份硬件升级基金，给装备升个级（全站学满可得 3450 分）。', price: 3000, limit: 1 },
 
   /* ---------- 虚拟特权 ---------- */
   { id: 'avatar', type: 'virtual', emoji: '🖼️', name: '流光头像框', desc: '为头像加一圈流光金环，在侧边栏和个人主页都会显示。', price: 260, limit: 1 },

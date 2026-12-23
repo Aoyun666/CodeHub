@@ -364,7 +364,7 @@
         '<h2>📝 课后习题 <span class="pill gold">做完本章习题 +15 积分（每章一次）</span></h2>' +
         '<span class="pill">' + qs.length + ' 题</span>' +
       '</div>' +
-      (qres ? '<div class="done-banner" style="margin:0 0 10px"><span class="big">🏆</span><span>历史最好成绩：' + qres.score + ' / ' + qres.total + '，可重新作答刷新成绩。</span></div>' : '') +
+      '<div id="quizBest" style="display:' + (qres ? 'block' : 'none') + '"><div class="done-banner" style="margin:0 0 10px"><span class="big">🏆</span><span>历史最好成绩：' + (qres ? qres.score + ' / ' + qres.total : '') + '，可重新作答刷新成绩。</span></div></div>' +
       '<div id="quizQuestions">' + items + '</div>' +
       '<div class="quiz-foot">' +
         '<div class="quiz-score" id="quizScore">尚未作答</div>' +
@@ -474,6 +474,15 @@
       var before = Store.state.points;
       Store.saveQuizResult(c.id, ch.id, correct, total);
       var delta = Store.state.points - before;
+
+      // 局部刷新「历史最好成绩」横幅，不整页重绘
+      var bestNow = Store.getQuizResult(c.id, ch.id);
+      var bestWrap = document.getElementById('quizBest');
+      if (bestNow && bestWrap) {
+        bestWrap.querySelector('.done-banner span:last-child').textContent =
+          '历史最好成绩：' + bestNow.score + ' / ' + bestNow.total + '，可重新作答刷新成绩。';
+        bestWrap.style.display = 'block';
+      }
 
       if (delta > 0) {
         UI.gainToast(delta, '完成课后习题');
@@ -806,7 +815,13 @@
       Store.setSignature(inp.value);
       UI.closeModal();
       UI.toast('签名已保存', 'ok', '✓');
-      App.render();
+      // 局部更新签名文本，不整页重绘，保留滚动位置
+      var sigEl = document.getElementById('signatureBox');
+      if (sigEl) {
+        sigEl.innerHTML = Store.state.signature
+          ? esc(Store.state.signature)
+          : '<span class="placeholder">点击添加一句学习宣言…</span>';
+      }
     };
     inp.onkeydown = function (e) { if (e.key === 'Enter') document.getElementById('sigSave').click(); };
   }
